@@ -2,7 +2,7 @@ import toPersianDigits from '@/lib/format-digits';
 import { Badge } from '../ui/badge';
 import { Dispatch, SetStateAction, useMemo } from 'react';
 import parseExam from '@/lib/parse-exam';
-import { Course } from '@/lib/mock-data';
+import { type Course } from '@/lib/course';
 import { Clock3 } from 'lucide-react';
 
 const EXAM_MONTH_DAYS = 30;
@@ -40,7 +40,7 @@ const MonthView = ({
 
   const selected = useMemo(
     () => courses.filter((course) => selectedIds.includes(course.id)),
-    [selectedIds],
+    [courses, selectedIds],
   );
 
   const examsByDay = useMemo(() => {
@@ -59,7 +59,10 @@ const MonthView = ({
   }, [selected]);
 
   const noWrittenExam = useMemo(
-    () => selected.filter((course) => !parseExam(course.exam)),
+    () =>
+      selected.filter(
+        (course) => /بدون\s*آزمون/i.test(course.exam ?? ''),
+      ),
     [selected],
   );
 

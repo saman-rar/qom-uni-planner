@@ -1,5 +1,5 @@
 import formatClassTime from '@/lib/format-class-time';
-import { Course } from '@/lib/mock-data';
+import { isCourseScheduled, type Course } from '@/lib/course';
 import { Dispatch, SetStateAction, useMemo } from 'react';
 
 const hours = Array.from({ length: 13 }, (_, i) => i + 8);
@@ -23,7 +23,7 @@ const WeekView = ({
 }: WeekViewProps) => {
   const selected = useMemo(
     () => classes.filter((course) => selectedIds.includes(course.id)),
-    [selectedIds],
+    [classes, selectedIds],
   );
 
   const toggleCourse = (course: Course) => {
@@ -34,10 +34,15 @@ const WeekView = ({
     );
   };
 
+  const gridTemplateColumns = `64px repeat(${days.length}, minmax(0, 1fr))`;
+
   return (
     <div className='w-full min-w-160'>
       <div className='w-full'>
-        <div className='grid grid-cols-[64px_repeat(5,1fr)] bg-muted/25'>
+        <div
+          className='grid bg-muted/25'
+          style={{ gridTemplateColumns }}
+        >
           <div className='border-l border-border' />
           {days.map((day) => (
             <div
@@ -49,8 +54,8 @@ const WeekView = ({
           ))}
         </div>
         <div
-          className='relative grid grid-cols-[64px_repeat(5,1fr)]'
-          style={{ height: 780 }}
+          className='relative grid'
+          style={{ height: 780, gridTemplateColumns }}
         >
           <div className='relative border-l border-border bg-muted/10'>
             {hours.map((hour) => (
@@ -76,10 +81,13 @@ const WeekView = ({
                 />
               ))}
               {selected
+                .filter((course) => isCourseScheduled(course))
                 .filter((course) => course.day === dayIndex)
                 .map((course) => {
-                  const top = ((course.start - 8) / 12) * 100;
-                  const height = ((course.end - course.start) / 12) * 100;
+                  const clampedStart = Math.min(20, Math.max(8, course.start));
+                  const clampedEnd = Math.min(20, Math.max(8, course.end));
+                  const top = ((clampedStart - 8) / 12) * 100;
+                  const height = ((clampedEnd - clampedStart) / 12) * 100;
                   return (
                     <button
                       key={course.id}

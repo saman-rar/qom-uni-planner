@@ -1,7 +1,7 @@
 import { CirclePlus, Search } from 'lucide-react';
 import { Input } from '../ui/input';
 import { Dispatch, SetStateAction } from 'react';
-import { faculties, groups } from '@/lib/mock-data';
+import { ALL_FILTER_VALUE } from '@/lib/course';
 import CustomComboBox from '../custom/custom-combobox';
 
 interface CourseFilterProps {
@@ -11,6 +11,9 @@ interface CourseFilterProps {
   setGroup: Dispatch<SetStateAction<string>>;
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
+  faculties: string[];
+  groups: string[];
+  lastSyncedAt?: string | null;
 }
 
 const CourseFilter = ({
@@ -20,30 +23,40 @@ const CourseFilter = ({
   setGroup,
   query,
   setQuery,
+  faculties,
+  groups,
+  lastSyncedAt,
 }: CourseFilterProps) => {
   return (
-    <div className='border-b border-border px-4 pb-4'>
-      <div className='mb-3 flex items-center justify-between'>
+    <div className='border-b border-border px-4 pb-4 pt-4'>
+      <div className='mb-3 flex items-center justify-between gap-2'>
         <div>
           <h2 className='font-extrabold'>دروس ارائه‌شده</h2>
           <p className='mt-1 text-xs text-muted-foreground'>
-            داده آزمایشی برای دموی سامانه
+            {lastSyncedAt
+              ? `آخرین همگام‌سازی: ${new Date(lastSyncedAt).toLocaleDateString('fa-IR')}`
+              : 'دروس دریافت‌شده از سامانه بهستان'}
           </p>
         </div>
+        <CirclePlus className='size-4 text-muted-foreground' aria-hidden />
       </div>
       <div className='grid grid-cols-2 gap-2'>
         <label className='space-y-1.5 text-xs text-muted-foreground'>
           <CustomComboBox
-            emptyText='هیچ دانکشده‌ای پیدا نشد.'
+            emptyText='هیچ دانشکده‌ای پیدا نشد.'
             placeholder='دانشکده'
-            items={faculties}
+            items={[ALL_FILTER_VALUE, ...faculties]}
+            value={faculty}
+            onValueChange={setFaculty}
           />
         </label>
         <label className='space-y-1.5 text-xs text-muted-foreground'>
           <CustomComboBox
             emptyText='هیچ رشته‌ای پیدا نشد.'
             placeholder='رشته تحصیلی'
-            items={groups}
+            items={[ALL_FILTER_VALUE, ...groups]}
+            value={group}
+            onValueChange={setGroup}
           />
         </label>
       </div>

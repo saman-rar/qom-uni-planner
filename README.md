@@ -1,6 +1,7 @@
-# Qom University Course Planner — Demo
+# Qom University Course Planner
 
-A Vercel-ready mock prototype for planning course registration before the official enrollment period.
+A Next.js course-planning application connected to the Behsatan University
+Management System (`https://edu.qom.ac.ir`).
 
 ## Stack
 - Next.js 16 (App Router)
@@ -11,12 +12,20 @@ A Vercel-ready mock prototype for planning course registration before the offici
 - lucide-react icons
 - RTL Persian UI
 
-## shadcn preset
-The requested preset is recorded in the project and can be re-applied with:
-
-```bash
-npx shadcn@latest init --preset b2oDXqElM --rtl
-```
+## Features
+- Behsatan authentication with server-side cookie/session isolation
+- Behsatan custom CAPTCHA display and refresh
+- Server-side offered-course retrieval and mapping
+- Course synchronization with duplicate prevention and change detection
+- Course list with faculty/group filters and search
+- Add/remove courses
+- Weekly visual calendar from 07:00 to 19:00
+- Schedule conflict warning
+- Selected course chips and total unit count
+- Exam schedule view
+- Automatic conflict-free sample plan
+- Dark/light theme toggle
+- Responsive layout
 
 ## Run locally
 ```bash
@@ -26,23 +35,20 @@ npm run dev
 
 Open http://localhost:3000
 
-## Deploy to Vercel
-1. Push this folder to GitHub.
-2. Import the repository in Vercel.
-3. Framework Preset: **Next.js**.
-4. Build command: `npm run build`.
-5. No environment variables are required for the mock demo.
+## Data and privacy
+- University credentials are accepted only in memory while authenticating with
+  Behsatan. They are never written to disk, logged, or returned to the client.
+- Behsatan cookies, session IDs, and authentication tickets are kept in a
+  per-attempt in-memory cookie jar on the server for the duration of one
+  synchronization, then destroyed.
+- Retrieved courses are stored per anonymous browser session in `.data/courses.json`
+  (configurable via `QOM_DATA_DIR`). No username or password is stored there.
+- All communication with Behsatan is performed server-side over HTTPS.
 
-## Demo features
-- Course list with faculty/group filters and search
-- Add/remove courses
-- Weekly visual calendar from 07:00 to 19:00
-- Schedule conflict warning
-- Selected course chips and total unit count
-- Mock exam schedule view
-- Automatic conflict-free sample plan
-- Dark/light theme toggle
-- Responsive layout
-
-## API integration later
-The mock data is isolated in `lib/mock-data.ts`. When the university API becomes available, replace this source with a server-side fetch layer or route handler while keeping the UI unchanged.
+## API routes
+- `POST /api/behsatan/attempts` — create a temporary attempt and fetch a CAPTCHA
+- `POST /api/behsatan/attempts/:id/captcha` — refresh the attempt's CAPTCHA
+- `POST /api/behsatan/attempts/:id/login` — authenticate with Behsatan
+- `POST /api/behsatan/attempts/:id/courses` — retrieve, map, and persist courses
+- `DELETE /api/behsatan/attempts/:id` — cancel and destroy an attempt
+- `GET /api/courses` — read the current session's synchronized courses

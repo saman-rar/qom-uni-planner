@@ -12,7 +12,7 @@ import {
 import { Button } from './ui/button';
 import parseExam from '@/lib/parse-exam';
 import toPersianDigits from '@/lib/format-digits';
-import { Course } from '@/lib/mock-data';
+import { type Course } from '@/lib/course';
 import { Dispatch, SetStateAction } from 'react';
 
 const CourseDetailModal = ({
@@ -121,7 +121,9 @@ const CourseDetailModal = ({
                         تعداد واحد
                       </p>
                       <p className='mt-1 font-bold'>
-                        {toPersianDigits(courseDetail.units)} واحد
+                        {courseDetail.units > 0
+                          ? `${toPersianDigits(courseDetail.units)} واحد`
+                          : '—'}
                       </p>
                     </div>
                   </div>

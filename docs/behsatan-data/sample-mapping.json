@@ -1,0 +1,45 @@
+{
+  "description": "نقشه‌ی خلاصه‌ی ستون‌های گزارش 212 بهستان به مدل داخلی Course",
+  "rawRowSource": "outpar.BMt -> <Root><row .../></Root>",
+  "rawFields": {
+    "B1": { "label": "شماره دانشجو", "used": false, "reason": "اطلاعات هویتی؛ ذخیره نمی‌شود" },
+    "B2": { "label": "نام و نام خانوادگی", "used": false, "reason": "اطلاعات هویتی؛ ذخیره نمی‌شود" },
+    "B3": { "label": "شماره دانشجو (تکراری)", "used": false, "reason": "اطلاعات هویتی؛ ذخیره نمی‌شود" },
+    "C1": { "label": "شماره و گروه درس", "used": true, "target": ["code", "id"] },
+    "C2": { "label": "نام درس", "used": true, "target": ["title"] },
+    "C3": { "label": "کل (واحد)", "used": true, "target": ["units"] },
+    "C4": { "label": "ع (عملی)", "used": true, "target": ["units (fallback only)"], "displayed": false },
+    "C5": { "label": "ظرفیت", "used": true, "target": ["capacity"] },
+    "C6": { "label": "جنسیت", "used": true, "target": ["filter"], "values": { "مرد": "male-only", "زن": "female-only", "مختلط": "both" }, "userGenderSource": "login form (not persisted)" },
+    "C7": { "label": "نام استاد", "used": true, "target": ["professor"] },
+    "C8": { "label": "ساعات ارائه و امتحان", "used": true, "target": ["day", "start", "end", "exam"] },
+    "C9": { "label": "محل", "used": false, "reason": "در مدل Course و UI فعلی وجود ندارد" },
+    "C10": { "label": "پیش‌نیاز/هم‌نیاز/متضاد/معادل", "used": false, "reason": "در مدل Course و UI فعلی وجود ندارد" },
+    "C11": { "label": "توضیحات", "used": false, "reason": "در مدل Course و UI فعلی وجود ندارد" }
+  },
+  "internalCourse": {
+    "id": "stable id from C1 (or hash fallback)",
+    "code": "C1",
+    "title": "C2",
+    "units": "C3",
+    "professor": "C7 (HTML <BR> stripped; fallback: اعلام‌نشده)",
+    "capacity": "C5 (fallback: —)",
+    "faculty": "اعلام‌نشده (not present in report 212)",
+    "group": "اعلام‌نشده (not present in report 212)",
+    "day": "first class session day from C8 (0=شنبه ... 6=جمعه, -1 if none)",
+    "start": "first class session start in decimal hours from C8",
+    "end": "first class session end in decimal hours from C8",
+    "exam": "exam date/time from C8 -> YYYY/MM/DD — HH:MM, or اعلام‌نشده",
+    "color": "deterministic palette color from id hash"
+  },
+  "notPersisted": [
+    "username",
+    "password",
+    "student name/number (B1, B2, B3)",
+    "cookies / ASP.NET_SessionId / p",
+    "sid / authentication ticket t",
+    "raw outpar XML",
+    "gender entered in login form",
+    "C9, C10, C11"
+  ]
+}

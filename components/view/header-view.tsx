@@ -2,7 +2,7 @@ import { CalendarClock, CalendarDays, Trash2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Dispatch, SetStateAction, useMemo } from 'react';
-import { Course } from '@/lib/mock-data';
+import { type Course } from '@/lib/course';
 
 interface HeaderViewProps {
   view: 'week' | 'month';
@@ -21,7 +21,7 @@ const HeaderView = ({
 }: HeaderViewProps) => {
   const selected = useMemo(
     () => courses.filter((course) => selectedIds.includes(course.id)),
-    [selectedIds],
+    [courses, selectedIds],
   );
 
   const totalUnits = selected.reduce((sum, course) => sum + course.units, 0);

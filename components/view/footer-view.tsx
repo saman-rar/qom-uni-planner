@@ -1,4 +1,4 @@
-import { Course } from '@/lib/mock-data';
+import { type Course } from '@/lib/course';
 import { X } from 'lucide-react';
 import { Dispatch, SetStateAction, useMemo } from 'react';
 
@@ -15,7 +15,7 @@ const FooterView = ({
 }: FooterViewProps) => {
   const selected = useMemo(
     () => courses.filter((course) => selectedIds.includes(course.id)),
-    [selectedIds],
+    [courses, selectedIds],
   );
 
   const toggleCourse = (course: Course) => {

@@ -17,10 +17,10 @@ const Header = () => {
             <h1 className='text-base font-extrabold md:text-lg'>
               برنامه‌ریز انتخاب واحد دانشگاه قم
             </h1>
-            <Badge className='hidden md:inline-flex'>نسخه دمو</Badge>
+            <Badge className='hidden md:inline-flex'>بهستان</Badge>
           </div>
           <p className='mt-1 text-xs text-muted-foreground'>
-            چیدمان آزمایشی نیمسال اول ۱۴۰۵–۱۴۰۶
+            همگام‌شده با سامانه جامع دانشگاهی بهستان
           </p>
         </div>
       </div>

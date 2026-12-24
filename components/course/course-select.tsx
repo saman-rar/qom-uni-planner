@@ -4,7 +4,7 @@ import { Dispatch, SetStateAction, useMemo, useState } from 'react';
 import { Card } from '../ui/card';
 import CourseFilter from './course-filter';
 import CourseList from './course-list';
-import { Course } from '@/lib/mock-data';
+import { ALL_FILTER_VALUE, type Course } from '@/lib/course';
 import { cn } from 'cn';
 
 interface CourseSelectProps {
@@ -12,6 +12,7 @@ interface CourseSelectProps {
   selectedIds: string[];
   days: string[];
   setSelectedIds: Dispatch<SetStateAction<string[]>>;
+  lastSyncedAt?: string | null;
   className?: string;
 }
 
@@ -20,11 +21,36 @@ const CourseSelect = ({
   days,
   selectedIds,
   setSelectedIds,
+  lastSyncedAt,
   className,
 }: CourseSelectProps) => {
   const [query, setQuery] = useState('');
-  const [faculty, setFaculty] = useState('مهندسی و فناوری');
-  const [group, setGroup] = useState('مهندسی کامپیوتر');
+  const [faculty, setFaculty] = useState(ALL_FILTER_VALUE);
+  const [group, setGroup] = useState(ALL_FILTER_VALUE);
+
+  const faculties = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          courses
+            .map((course) => course.faculty)
+            .filter((value) => value && value !== 'اعلام‌نشده'),
+        ),
+      ).sort((a, b) => a.localeCompare(b, 'fa')),
+    [courses],
+  );
+
+  const groups = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          courses
+            .map((course) => course.group)
+            .filter((value) => value && value !== 'اعلام‌نشده'),
+        ),
+      ).sort((a, b) => a.localeCompare(b, 'fa')),
+    [courses],
+  );
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -34,11 +60,12 @@ const CourseSelect = ({
         `${course.title} ${course.code} ${course.professor}`
           .toLowerCase()
           .includes(normalized);
-      return (
-        matchesSearch && course.faculty === faculty && course.group === group
-      );
+      const matchesFaculty =
+        faculty === ALL_FILTER_VALUE || course.faculty === faculty;
+      const matchesGroup = group === ALL_FILTER_VALUE || course.group === group;
+      return matchesSearch && matchesFaculty && matchesGroup;
     });
-  }, [query, faculty, group]);
+  }, [courses, query, faculty, group]);
 
   return (
     <Card
@@ -51,6 +78,9 @@ const CourseSelect = ({
         setGroup={setGroup}
         query={query}
         setQuery={setQuery}
+        faculties={faculties}
+        groups={groups}
+        lastSyncedAt={lastSyncedAt}
       />
       <CourseList
         courses={courses}

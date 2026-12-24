@@ -4,7 +4,7 @@ import FooterView from './footer-view';
 import HeaderView from './header-view';
 import MonthView from './month-view';
 import WeekView from './week-view';
-import { Course } from '@/lib/mock-data';
+import { type Course } from '@/lib/course';
 
 const colorMap: Record<string, string> = {
   cyan: 'border-cyan-400/40 bg-cyan-500/70 text-cyan-950 dark:text-cyan-50',

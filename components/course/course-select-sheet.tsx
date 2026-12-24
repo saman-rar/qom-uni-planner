@@ -12,7 +12,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import CourseSelect from './course-select';
-import { Course } from '@/lib/mock-data';
+import { type Course } from '@/lib/course';
 import { Dispatch, ReactNode, SetStateAction } from 'react';
 import { cn } from 'cn';
 
@@ -38,7 +38,11 @@ export default function CourseSelectSheet({
       <SheetTrigger asChild className={cn(className)}>
         <Button variant='secondary'>{children}</Button>
       </SheetTrigger>
-      <SheetContent dir='rtl' side='left' className='rounded-xl'>
+      <SheetContent
+        dir='rtl'
+        side='left'
+        className='w-[92vw] rounded-xl data-[side=left]:w-[92vw] sm:max-w-md data-[side=left]:sm:max-w-md'
+      >
         <CourseSelect
           courses={courses}
           days={days}
