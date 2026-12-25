@@ -191,31 +191,32 @@ export default function GeneralGuide({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-sm'
+      className='fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-3 backdrop-blur-sm sm:p-4'
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) setIsOpen(null);
       }}
       dir='rtl'
     >
       {/* مدال */}
-      <div className='relative w-full max-w-5xl bg-card rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]'>
+      <div className='relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-card shadow-xl'>
         {/* هدر مدال */}
-        <div className='flex items-center justify-between p-6 border-b border-border'>
-          <h2 className='text-xl font-semibold text-chart-3'>
+        <div className='flex items-start justify-between gap-3 border-b border-border p-4 sm:items-center sm:p-6'>
+          <h2 className='min-w-0 text-base font-semibold leading-7 text-chart-3 sm:text-xl'>
             عناوین دروس عمومی - الزامی از ورودی ۱۴۰۳ به بعد
           </h2>
           <button
             onClick={() => setIsOpen(null)}
-            className='p-1 rounded-full hover:bg-foreground/10 transition-colors'
+            aria-label='بستن'
+            className='shrink-0 rounded-full p-1.5 transition-colors hover:bg-foreground/10'
           >
-            <X className='w-5 h-5 text-muted-foreground' />
+            <X className='size-5 text-muted-foreground' />
           </button>
         </div>
 
         {/* بدنه مدال */}
-        <div className='p-6 overflow-y-auto'>
+        <div className='overflow-y-auto p-4 sm:p-6'>
           {/* Select */}
-          <div className='flex mb-6 relative w-72'>
+          <div className='relative mb-4 flex w-full sm:mb-6 sm:w-72'>
             <div
               className='relative flex items-center justify-between w-full px-3 py-2 text-sm bg-popover border border-input rounded-md cursor-pointer hover:bg-popover/50 focus:outline-none focus:ring-2 focus:ring-ring'
               onClick={() => setIsSelectOpen(!isSelectOpen)}
@@ -246,8 +247,8 @@ export default function GeneralGuide({
           </div>
 
           {/* Table */}
-          <div className='border border-border rounded-md overflow-auto min-w-150'>
-            <table className='w-full text-sm text-right text-muted-foreground'>
+          <div className='w-full overflow-auto rounded-md border border-border'>
+            <table className='w-full min-w-[640px] text-right text-sm text-muted-foreground'>
               <thead className='text-xs text-foreground bg-accent border-b border-border'>
                 <tr>
                   <th className='px-4 py-3 font-medium'>ردیف</th>

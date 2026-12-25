@@ -34,43 +34,45 @@ const WeekView = ({
     );
   };
 
-  const gridTemplateColumns = `64px repeat(${days.length}, minmax(0, 1fr))`;
+  const gridTemplateColumns = `repeat(${days.length}, minmax(0, 1fr))`;
 
   return (
-    <div className='w-full min-w-160'>
-      <div className='w-full'>
+    <div className='flex w-full min-w-[640px] flex-col'>
+      <div className='flex w-full bg-muted/25'>
+        <div className='sticky start-0 z-20 w-16 shrink-0 border-l border-b border-border bg-card' />
         <div
-          className='grid bg-muted/25'
+          className='grid min-w-0 flex-1'
           style={{ gridTemplateColumns }}
         >
-          <div className='border-l border-border' />
           {days.map((day) => (
             <div
               key={day}
-              className='border-r border-b border-border px-2 py-3 text-center text-sm font-bold bg-chart-1/35'
+              className='border-r border-b border-border px-1.5 py-2.5 text-center text-xs font-bold bg-chart-1/35 sm:px-2 sm:py-3 sm:text-sm'
             >
               {day}
             </div>
           ))}
         </div>
+      </div>
+      <div className='relative flex' style={{ height: 780 }}>
+        <div className='sticky start-0 z-20 w-16 shrink-0 border-l border-border bg-card'>
+          {hours.map((hour) => (
+            <div
+              key={hour}
+              className='absolute left-0 right-0 text-center text-[11px] text-muted-foreground'
+              style={{
+                top: `${((hour - 8) / 12) * 100}%`,
+                transform: 'translateY(-50%)',
+              }}
+            >
+              {String(hour).padStart(2, '0')}:00
+            </div>
+          ))}
+        </div>
         <div
-          className='relative grid'
-          style={{ height: 780, gridTemplateColumns }}
+          className='grid min-w-0 flex-1'
+          style={{ gridTemplateColumns }}
         >
-          <div className='relative border-l border-border bg-muted/10'>
-            {hours.map((hour) => (
-              <div
-                key={hour}
-                className='absolute left-0 right-0 text-center text-[11px] text-muted-foreground'
-                style={{
-                  top: `${((hour - 8) / 12) * 100}%`,
-                  transform: 'translateY(-50%)',
-                }}
-              >
-                {String(hour).padStart(2, '0')}:00
-              </div>
-            ))}
-          </div>
           {days.map((day, dayIndex) => (
             <div key={day} className='relative border-r border-border border-b'>
               {hours.slice(0, -1).map((hour) => (

@@ -61,10 +61,13 @@ export default function CourseFamilyCard({
     );
     return selectedIndex >= 0 ? selectedIndex : 0;
   });
+
+  const totalPages = Math.max(1, courses.length);
   const currentIndex = Math.min(
     activeIndex,
     Math.max(0, courses.length - 1),
   );
+  const currentPage = currentIndex;
 
   useEffect(() => {
     if (activeIndex > courses.length - 1) {
@@ -72,11 +75,11 @@ export default function CourseFamilyCard({
     }
   }, [activeIndex, courses.length]);
 
-  const goToIndex = (index: number) => {
-    const clamped = Math.max(0, Math.min(courses.length - 1, index));
-    setActiveIndex(clamped);
+  const goToPage = (page: number) => {
+    const targetIndex = Math.max(0, Math.min(totalPages - 1, page));
+    setActiveIndex(targetIndex);
     const container = scrollRef.current;
-    const child = container?.children[clamped];
+    const child = container?.children[targetIndex];
     if (child instanceof HTMLElement) {
       child.scrollIntoView({
         behavior: 'smooth',
@@ -89,13 +92,17 @@ export default function CourseFamilyCard({
   const handleScroll = () => {
     const container = scrollRef.current;
     if (!container) return;
-    const containerLeft = container.getBoundingClientRect().left;
-    let nearestIndex = activeIndex;
+    const containerRect = container.getBoundingClientRect();
+    const isRtl = getComputedStyle(container).direction === 'rtl';
+    const startEdge = isRtl ? containerRect.right : containerRect.left;
+
+    let nearestIndex = currentIndex;
     let nearestDistance = Number.POSITIVE_INFINITY;
 
     Array.from(container.children).forEach((child, index) => {
       const rect = child.getBoundingClientRect();
-      const distance = Math.abs(rect.left - containerLeft);
+      const childStart = isRtl ? rect.right : rect.left;
+      const distance = Math.abs(childStart - startEdge);
       if (distance < nearestDistance) {
         nearestDistance = distance;
         nearestIndex = index;
@@ -105,11 +112,13 @@ export default function CourseFamilyCard({
     if (nearestIndex !== activeIndex) setActiveIndex(nearestIndex);
   };
 
+  const showControls = totalPages > 1;
+
   return (
-    <article className='overflow-hidden rounded-2xl border border-border bg-muted/15 transition hover:bg-muted/25'>
-      <div className='flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2.5'>
-        <div className='flex min-w-0 items-center gap-2'>
-          <h3 className='truncate text-sm font-extrabold'>{title}</h3>
+    <section className='space-y-2'>
+      <div className='flex flex-wrap items-center justify-between gap-2 px-1'>
+        <div className='flex min-w-0 flex-1 flex-wrap items-center gap-2'>
+          <h3 className='text-sm font-extrabold leading-6'>{title}</h3>
           {isCarousel && (
             <Badge variant='outline' className='shrink-0 text-[10px]'>
               {toPersianDigits(courses.length)} گروه
@@ -117,45 +126,48 @@ export default function CourseFamilyCard({
           )}
         </div>
 
-        {isCarousel && (
+        {showControls && (
           <div className='flex items-center gap-1'>
             <span className='min-w-10 text-center text-[10px] text-muted-foreground'>
-              {toPersianDigits(currentIndex + 1)} از{' '}
-              {toPersianDigits(courses.length)}
+              {toPersianDigits(currentPage + 1)} از{' '}
+              {toPersianDigits(totalPages)}
             </span>
             <Button
               type='button'
               variant='outline'
               size='icon-sm'
               className='size-7 rounded-lg'
-              onClick={() => goToIndex(currentIndex + 1)}
-              disabled={currentIndex >= courses.length - 1}
-              aria-label='گروه بعدی درس'
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage <= 0}
+              aria-label='گروه قبلی درس'
             >
-              <ChevronLeft className='size-4' />
+              <ChevronRight className='size-4' />
             </Button>
             <Button
               type='button'
               variant='outline'
               size='icon-sm'
               className='size-7 rounded-lg'
-              onClick={() => goToIndex(currentIndex - 1)}
-              disabled={currentIndex <= 0}
-              aria-label='گروه قبلی درس'
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage >= totalPages - 1}
+              aria-label='گروه بعدی درس'
             >
-              <ChevronRight className='size-4' />
+              <ChevronLeft className='size-4' />
             </Button>
+
           </div>
         )}
       </div>
 
       <div
         ref={scrollRef}
+        dir='rtl'
         onScroll={isCarousel ? handleScroll : undefined}
         className={cn(
-          'flex snap-x snap-mandatory',
-          isCarousel &&
-            'overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          'flex items-stretch gap-2',
+          isCarousel
+            ? 'snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+            : 'overflow-hidden',
         )}
       >
         {courses.map((course) => {
@@ -165,10 +177,15 @@ export default function CourseFamilyCard({
           return (
             <div
               key={course.id}
-              className='min-w-full snap-start p-3'
+              className={cn(
+                'min-w-0 shrink-0 snap-start',
+                isCarousel
+                  ? 'w-full min-w-full sm:w-[calc(50%-4px)] sm:min-w-[calc(50%-4px)]'
+                  : 'w-full',
+              )}
             >
-              <div className='flex h-full flex-col'>
-                <div className='flex items-start justify-between gap-3'>
+              <article className='flex h-full flex-col rounded-2xl border border-border bg-muted/15 p-3 transition hover:bg-muted/25'>
+                <div className='flex items-start justify-between gap-2'>
                   <div className='min-w-0'>
                     <p className='truncate text-sm font-bold'>
                       {course.professor}
@@ -184,10 +201,10 @@ export default function CourseFamilyCard({
                   </Badge>
                 </div>
 
-                <div className='mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground'>
+                <div className='mt-3 grid grid-cols-1 gap-2 text-[11px] text-muted-foreground sm:grid-cols-2'>
                   <span>کلاس: {scheduleLabel(course, days)}</span>
                   <span>ظرفیت: {course.capacity || '—'}</span>
-                  <span className='col-span-2'>
+                  <span className='sm:col-span-2'>
                     امتحان: {course.exam || 'اعلام‌نشده'}
                   </span>
                 </div>
@@ -197,7 +214,7 @@ export default function CourseFamilyCard({
                     className={`text-[11px] ${conflict ? 'text-destructive' : 'text-muted-foreground'}`}
                   >
                     {conflict
-                      ? 'تداخل زمانی با برنامه فعلی'
+                      ? 'تداخل زمانی'
                       : isSelected
                         ? 'به برنامه اضافه شده'
                         : 'آماده افزودن'}
@@ -217,11 +234,11 @@ export default function CourseFamilyCard({
                     )}
                   </Button>
                 </div>
-              </div>
+              </article>
             </div>
           );
         })}
       </div>
-    </article>
+    </section>
   );
 }

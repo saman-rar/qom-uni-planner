@@ -1,5 +1,6 @@
-import { CirclePlus, Search } from 'lucide-react';
+import { RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { Dispatch, SetStateAction } from 'react';
 import { ALL_FILTER_VALUE } from '@/lib/course';
 import CustomComboBox from '../custom/custom-combobox';
@@ -14,6 +15,8 @@ interface CourseFilterProps {
   faculties: string[];
   groups: string[];
   lastSyncedAt?: string | null;
+  onSync?: () => void;
+  syncing?: boolean;
 }
 
 const CourseFilter = ({
@@ -26,11 +29,13 @@ const CourseFilter = ({
   faculties,
   groups,
   lastSyncedAt,
+  onSync,
+  syncing = false,
 }: CourseFilterProps) => {
   return (
-    <div className='border-b border-border px-4 pb-4 pt-4'>
-      <div className='mb-3 flex items-center justify-between gap-2'>
-        <div>
+    <div className='border-b border-border px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-4'>
+      <div className='mb-3 flex items-start justify-between gap-2'>
+        <div className='min-w-0'>
           <h2 className='font-extrabold'>دروس ارائه‌شده</h2>
           <p className='mt-1 text-xs text-muted-foreground'>
             {lastSyncedAt
@@ -38,9 +43,25 @@ const CourseFilter = ({
               : 'دروس دریافت‌شده از سامانه بهستان'}
           </p>
         </div>
-        <CirclePlus className='size-4 text-muted-foreground' aria-hidden />
+        {onSync && (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={onSync}
+            disabled={syncing}
+            className='h-9 shrink-0 gap-1.5 whitespace-nowrap px-2.5 text-xs'
+          >
+            {syncing ? (
+              <RefreshCw className='size-3.5 animate-spin' />
+            ) : (
+              <ShieldCheck className='size-3.5' />
+            )}
+            {syncing ? 'در حال همگام‌سازی...' : 'همگام‌سازی با بهستان'}
+          </Button>
+        )}
       </div>
-      <div className='grid grid-cols-2 gap-2'>
+      <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
         <label className='space-y-1.5 text-xs text-muted-foreground'>
           <CustomComboBox
             emptyText='هیچ دانشکده‌ای پیدا نشد.'

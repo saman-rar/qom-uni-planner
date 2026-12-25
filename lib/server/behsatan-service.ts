@@ -5,6 +5,7 @@
   classifySessionMessages,
   type AuthenticationState,
 } from '../behsatan/client';
+import { CookieJar } from '../behsatan/cookie-jar';
 import { parseBehsatanCoursesResponse } from '../behsatan/course-parser';
 import {
   BehsatanError,
@@ -19,6 +20,11 @@ import {
   registerLoginFailure,
 } from './attempt-store';
 import { syncUserCourses } from './course-store';
+import {
+  clearRememberedSession,
+  getRememberedSession,
+  saveRememberedSession,
+} from './remembered-session-store';
 
 export type CreatedAttempt = {
   attemptId: string;
@@ -27,6 +33,7 @@ export type CreatedAttempt = {
 
 export type LoginOutcome = {
   authenticated: true;
+  remembered: boolean;
 };
 
 export type CourseRetrievalOutcome = {
@@ -89,6 +96,7 @@ export async function loginAttempt(
     password: string;
     captcha: string;
     gender: UserGender;
+    remember: boolean;
   },
 ): Promise<LoginOutcome> {
   const attempt = getAttempt(attemptId, clientId);
@@ -107,8 +115,26 @@ export async function loginAttempt(
       credentials.captcha,
     );
     attempt.gender = credentials.gender;
+    attempt.remember = credentials.remember;
     markAttemptAuthenticated(attempt, auth);
-    return { authenticated: true };
+
+    let remembered = false;
+    if (credentials.remember) {
+      try {
+        await saveRememberedSession(clientId, {
+          cookies: attempt.jar.serialize(),
+          auth,
+          gender: credentials.gender,
+        });
+        remembered = true;
+      } catch {
+        remembered = false;
+      }
+    } else {
+      await clearRememberedSession(clientId).catch(() => undefined);
+    }
+
+    return { authenticated: true, remembered };
   } catch (error) {
     const behsatanError = toBehsatanError(error);
 
@@ -201,6 +227,41 @@ async function prepareReportSession(
   }
 }
 
+async function retrieveCoursesForSession(
+  clientId: string,
+  client: BehsatanClient,
+  initialAuth: AuthenticationState,
+  gender?: UserGender,
+): Promise<{ outcome: CourseRetrievalOutcome; auth: AuthenticationState }> {
+  const auth = await prepareReportSession(client, initialAuth);
+  const response = await client.fetchOfferedCourses(auth);
+  const messages = extractResponseMessages(response);
+  const sessionError = classifySessionMessages(messages);
+  if (sessionError) throw sessionError;
+
+  const parsed = parseBehsatanCoursesResponse(response, { gender });
+  if (!parsed.recognized) {
+    throw new BehsatanError('INVALID_RESPONSE');
+  }
+  if (messages.length > 0 && parsed.courses.length === 0) {
+    throw new BehsatanError('INVALID_RESPONSE');
+  }
+  if (parsed.includedRowCount > 0 && parsed.courses.length === 0) {
+    throw new BehsatanError('INVALID_RESPONSE');
+  }
+
+  const { record, stats } = await syncUserCourses(clientId, parsed.courses);
+  return {
+    auth,
+    outcome: {
+      courses: record.courses,
+      stats,
+      lastSyncedAt: record.lastSyncedAt,
+      updatedAt: record.updatedAt,
+    },
+  };
+}
+
 export async function retrieveCoursesAndSync(
   attemptId: string,
   clientId: string,
@@ -214,36 +275,70 @@ export async function retrieveCoursesAndSync(
 
   const client = new BehsatanClient(attempt.jar);
   try {
-    const auth = await prepareReportSession(client, attempt.auth);
-    const response = await client.fetchOfferedCourses(auth);
-    const messages = extractResponseMessages(response);
-    const sessionError = classifySessionMessages(messages);
-    if (sessionError) throw sessionError;
+    const { outcome, auth } = await retrieveCoursesForSession(
+      clientId,
+      client,
+      attempt.auth,
+      attempt.gender,
+    );
 
-    const parsed = parseBehsatanCoursesResponse(response, {
-      gender: attempt.gender,
-    });
-    if (!parsed.recognized) {
-      throw new BehsatanError('INVALID_RESPONSE');
-    }
-    if (messages.length > 0 && parsed.courses.length === 0) {
-      throw new BehsatanError('INVALID_RESPONSE');
-    }
-    if (parsed.includedRowCount > 0 && parsed.courses.length === 0) {
-      throw new BehsatanError('INVALID_RESPONSE');
+    if (attempt.remember && attempt.gender) {
+      try {
+        await saveRememberedSession(clientId, {
+          cookies: attempt.jar.serialize(),
+          auth,
+          gender: attempt.gender,
+        });
+      } catch {
+        // Courses were already synced; a persistence failure must not undo it.
+      }
     }
 
-    const { record, stats } = await syncUserCourses(clientId, parsed.courses);
-    return {
-      courses: record.courses,
-      stats,
-      lastSyncedAt: record.lastSyncedAt,
-      updatedAt: record.updatedAt,
-    };
+    return outcome;
   } catch (error) {
-    throw toBehsatanError(error);
+    const behsatanError = toBehsatanError(error);
+    if (attempt.remember && behsatanError.code === 'SESSION_EXPIRED') {
+      await clearRememberedSession(clientId).catch(() => undefined);
+    }
+    throw behsatanError;
   } finally {
     destroyAttempt(attempt.id, clientId);
+  }
+}
+
+export async function syncRememberedCourses(
+  clientId: string,
+): Promise<CourseRetrievalOutcome> {
+  const session = await getRememberedSession(clientId);
+  if (!session) throw new BehsatanError('SESSION_EXPIRED');
+
+  const jar = new CookieJar();
+  jar.restore(session.cookies);
+  const client = new BehsatanClient(jar);
+
+  try {
+    const { outcome, auth } = await retrieveCoursesForSession(
+      clientId,
+      client,
+      session.auth,
+      session.gender,
+    );
+    try {
+      await saveRememberedSession(clientId, {
+        cookies: jar.serialize(),
+        auth,
+        gender: session.gender,
+      });
+    } catch {
+      // Courses were already synced; a persistence failure must not undo it.
+    }
+    return outcome;
+  } catch (error) {
+    const behsatanError = toBehsatanError(error);
+    if (behsatanError.code === 'SESSION_EXPIRED') {
+      await clearRememberedSession(clientId).catch(() => undefined);
+    }
+    throw behsatanError;
   }
 }
 

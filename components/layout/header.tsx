@@ -1,30 +1,40 @@
-import { Download, GraduationCap, MoonIcon, Share2, Sun } from 'lucide-react';
+import {
+  Download,
+  RefreshCw,
+  Share2,
+  ShieldCheck,
+} from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import ThemeToggle from '../them-toggle';
 import Image from 'next/image';
 import Logo from '../../public/Qom_University_logo.png';
 
-const Header = () => {
+interface HeaderProps {
+  onSync?: () => void;
+  syncing?: boolean;
+}
+
+const Header = ({ onSync, syncing = false }: HeaderProps) => {
   return (
-    <header className='mb-3 flex items-center justify-between rounded-3xl border border-border bg-card/80 px-4 py-3 shadow-sm backdrop-blur md:px-6'>
-      <div className='flex items-center gap-3'>
-        <div className='flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 p-1'>
+    <header className='mb-3 flex items-center justify-between gap-2 rounded-3xl border border-border bg-card/80 px-3 py-2.5 shadow-sm backdrop-blur sm:gap-3 sm:px-4 sm:py-3 md:px-6'>
+      <div className='flex min-w-0 flex-1 items-center gap-2 sm:gap-3'>
+        <div className='flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary p-1 text-primary-foreground shadow-lg shadow-primary/20 sm:size-11'>
           <Image src={Logo} alt='دانشگاه قم' />
         </div>
-        <div>
-          <div className='flex items-center gap-2'>
-            <h1 className='text-base font-extrabold md:text-lg'>
+        <div className='min-w-0'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <h1 className='line-clamp-2 text-[13px] font-extrabold leading-5 sm:truncate sm:text-base md:text-lg'>
               برنامه‌ریز انتخاب واحد دانشگاه قم
             </h1>
-            <Badge className='hidden md:inline-flex'>بهستان</Badge>
+            <Badge className='hidden shrink-0 md:inline-flex'>بهستان</Badge>
           </div>
-          <p className='mt-1 text-xs text-muted-foreground'>
+          <p className='mt-0.5 hidden truncate text-xs text-muted-foreground sm:block'>
             همگام‌شده با سامانه جامع دانشگاهی بهستان
           </p>
         </div>
       </div>
-      <div className='flex items-center gap-2'>
+      <div className='flex shrink-0 items-center gap-1.5 sm:gap-2'>
         <ThemeToggle />
         <Button variant='outline' className='hidden sm:inline-flex'>
           <Share2 className='size-4' /> اشتراک

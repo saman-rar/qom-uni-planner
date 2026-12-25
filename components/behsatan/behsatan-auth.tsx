@@ -8,9 +8,8 @@ import {
   EyeOff,
   ImageOff,
   Loader2,
-  Lock,
+  LogIn,
   RefreshCw,
-  ShieldCheck,
   User,
 } from 'lucide-react';
 import { cn } from 'cn';
@@ -23,11 +22,14 @@ import type { Course } from '@/lib/course';
 type ImportedResult = {
   courses: Course[];
   lastSyncedAt: string | null;
+  remembered?: boolean;
 };
 
 type BehsatanAuthProps = {
   onImported: (result: ImportedResult) => void;
   onCancel?: () => void;
+  className?: string;
+  notice?: string | null;
 };
 
 type AuthError = {
@@ -44,17 +46,20 @@ type Stage =
   | 'success';
 
 const ERROR_FALLBACKS: Record<string, string> = {
-  VALIDATION: 'Please check the information you entered.',
-  INVALID_CREDENTIALS: 'Invalid username or password.',
-  INVALID_CAPTCHA: 'Incorrect or expired CAPTCHA.',
-  CAPTCHA_EXPIRED: 'Incorrect or expired CAPTCHA.',
-  CAPTCHA_UNAVAILABLE: 'CAPTCHA image loading failure.',
-  CONNECTION_ERROR: 'Behsatan connection error.',
-  SESSION_EXPIRED: 'Your Behsatan session has expired. Please sign in again.',
-  INVALID_RESPONSE: 'Unexpected response from Behsatan. Please try again.',
-  RATE_LIMITED: 'Too many attempts. Please wait and try again.',
-  ATTEMPT_EXPIRED: 'Authentication session expired. Please try again.',
-  UNKNOWN: 'Something went wrong. Please try again.',
+  VALIDATION: 'لطفاً اطلاعات واردشده را بررسی کنید.',
+  INVALID_CREDENTIALS: 'نام کاربری یا رمز عبور اشتباه است.',
+  INVALID_CAPTCHA: 'کد امنیتی اشتباه یا منقضی شده است.',
+  CAPTCHA_EXPIRED: 'کد امنیتی اشتباه یا منقضی شده است.',
+  CAPTCHA_UNAVAILABLE: 'بارگذاری تصویر کد امنیتی ناموفق بود.',
+  CONNECTION_ERROR: 'خطا در ارتباط با سامانه بهستان.',
+  SESSION_EXPIRED:
+    'نشست شما در سامانه بهستان منقضی شده است. لطفاً دوباره وارد شوید.',
+  INVALID_RESPONSE:
+    'پاسخ غیرمنتظره‌ای از سامانه بهستان دریافت شد. لطفاً دوباره تلاش کنید.',
+  RATE_LIMITED:
+    'تعداد تلاش‌ها بیش از حد مجاز است. لطفاً کمی صبر کنید و دوباره تلاش کنید.',
+  ATTEMPT_EXPIRED: 'نشست احراز هویت منقضی شده است. لطفاً دوباره تلاش کنید.',
+  UNKNOWN: 'مشکلی پیش آمد. لطفاً دوباره تلاش کنید.',
 };
 
 function getErrorMessage(payload: unknown, fallbackCode = 'UNKNOWN'): AuthError {
@@ -66,9 +71,10 @@ function getErrorMessage(payload: unknown, fallbackCode = 'UNKNOWN'): AuthError 
       const code =
         typeof errorRecord.code === 'string' ? errorRecord.code : fallbackCode;
       const message =
-        typeof errorRecord.message === 'string' && errorRecord.message.trim()
+        ERROR_FALLBACKS[code] ??
+        (typeof errorRecord.message === 'string' && errorRecord.message.trim()
           ? errorRecord.message
-          : ERROR_FALLBACKS[code] ?? ERROR_FALLBACKS.UNKNOWN;
+          : ERROR_FALLBACKS.UNKNOWN);
       return { code, message };
     }
   }
@@ -93,6 +99,8 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
 export default function BehsatanAuth({
   onImported,
   onCancel,
+  className,
+  notice,
 }: BehsatanAuthProps) {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const attemptIdRef = useRef<string | null>(null);
@@ -102,6 +110,7 @@ export default function BehsatanAuth({
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [gender, setGender] = useState<'' | 'male' | 'female'>('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [stage, setStage] = useState<Stage>('loading-captcha');
@@ -110,6 +119,7 @@ export default function BehsatanAuth({
 
   const mountedRef = useRef(true);
   const completedRef = useRef(false);
+  const rememberedRef = useRef(false);
   const runIdRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -280,14 +290,15 @@ export default function BehsatanAuth({
     if (!usernameValue || !passwordValue || !captchaValue) {
       setError({
         code: 'VALIDATION',
-        message: 'Please enter your username, password, and CAPTCHA answer.',
+        message: 'لطفاً نام کاربری، رمز عبور و کد امنیتی را وارد کنید.',
       });
       return;
     }
     if (!gender) {
       setError({
         code: 'VALIDATION',
-        message: 'Please select your gender so we can show the right classes.',
+        message:
+          'لطفاً جنسیت خود را انتخاب کنید تا دروس مناسب نمایش داده شوند.',
       });
       return;
     }
@@ -310,6 +321,7 @@ export default function BehsatanAuth({
             password: passwordValue,
             captcha: captchaValue,
             gender,
+            remember: rememberMe,
           }),
         },
       );
@@ -346,6 +358,7 @@ export default function BehsatanAuth({
         return;
       }
 
+      rememberedRef.current = loginData.remembered === true;
       setStage('authenticated');
       await new Promise<void>((resolve) => {
         timerRef.current = setTimeout(resolve, 350);
@@ -400,6 +413,7 @@ export default function BehsatanAuth({
             typeof coursesData.lastSyncedAt === 'string'
               ? coursesData.lastSyncedAt
               : null,
+          remembered: rememberedRef.current,
         });
       }, 650);
     } catch {
@@ -418,36 +432,15 @@ export default function BehsatanAuth({
     void createAttempt();
   };
 
-  const steps = [
-    {
-      label: 'Authenticating with Behsatan',
-      active: stage === 'authenticating',
-      done:
-        stage === 'authenticated' ||
-        stage === 'retrieving' ||
-        stage === 'success',
-    },
-    {
-      label: 'Retrieving your offered courses',
-      active: stage === 'retrieving' || stage === 'authenticated',
-      done: stage === 'success',
-    },
-    {
-      label: 'Importing courses into the planner',
-      active: false,
-      done: stage === 'success',
-    },
-  ];
-
   const statusMessage =
     stage === 'authenticating'
-      ? 'Authenticating with Behsatan...'
+      ? 'در حال ورود به سامانه بهستان...'
       : stage === 'authenticated'
-        ? 'Successfully authenticated.'
+        ? 'ورود موفق بود.'
         : stage === 'retrieving'
-          ? 'Retrieving your courses...'
+          ? 'در حال دریافت دروس...'
           : stage === 'success'
-            ? `Courses successfully imported (${importedCount}).`
+            ? `دروس با موفقیت دریافت شدند (${importedCount} درس).`
             : null;
 
   const canSubmit =
@@ -462,52 +455,26 @@ export default function BehsatanAuth({
     captchaAnswer.trim().length > 0;
 
   return (
-    <div className='mx-auto w-full max-w-4xl px-3 pb-6'>
+    <div className={cn('mx-auto w-full max-w-2xl', className)}>
       <Card className='overflow-hidden rounded-3xl'>
-        <div className='border-b border-border bg-muted/20 p-5 sm:p-7' dir='ltr'>
-          <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
-            <div className='space-y-3 text-left'>
-              <div className='inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-bold text-primary'>
-                <ShieldCheck className='size-4' />
-                Behsatan University Management System
-              </div>
-              <h2 className='text-xl font-extrabold leading-8 sm:text-2xl'>
-                Sign in to Behsatan to retrieve your offered courses.
-              </h2>
-              <p className='max-w-2xl text-sm leading-7 text-muted-foreground'>
-                To retrieve and display your university&apos;s offered courses,
-                you need to authenticate with your Behsatan University
-                Management System account.
-              </p>
-            </div>
-          </div>
-
-          <div className='mt-5 grid gap-3' dir='ltr'>
-            <div className='flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/[0.06] p-3.5 text-left text-xs leading-6 text-foreground sm:text-sm'>
-              <ShieldCheck className='mt-1 size-4 shrink-0 text-primary' />
-              <p>
-                Your university credentials are used exclusively to
-                authenticate with Behsatan and retrieve your offered courses.
-                Our application does not store your username or password in its
-                database or persistent storage. Your credentials are used
-                temporarily during the authentication process and are never
-                shared with unrelated third-party services.
-              </p>
-            </div>
-            <p className='rounded-2xl border border-dashed border-border bg-background/50 p-3.5 text-left text-xs leading-6 text-muted-foreground sm:text-sm'>
-              Once your courses have been successfully retrieved, your temporary
-              authentication session will be destroyed. You will not need to
-              provide your credentials again unless another synchronization is
-              required.
-            </p>
-          </div>
+        <div className='border-b border-border bg-muted/20 p-4 sm:p-5' dir='rtl'>
+          <h2 className='text-lg font-extrabold sm:text-xl'>
+            ورود به سامانه بهستان
+          </h2>
+          <p className='mt-2 flex items-start gap-1.5 text-sm leading-5 text-muted-foreground'>
+            <span>
+              ورود فقط برای دریافت لیست دروس لازم است؛ نام کاربری و رمز عبور
+              شما جایی ذخیره نمی‌شود و فقط برای ورود به سامانه بهستان استفاده
+              می‌شود.
+            </span>
+          </p>
         </div>
 
-        <div className='p-5 sm:p-7' dir='ltr'>
+        <div className='p-4 sm:p-5' dir='rtl'>
           <form onSubmit={handleSubmit} className='space-y-4' noValidate>
             <div className='grid gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='behsatan-username'>University username</Label>
+                <Label htmlFor='behsatan-username'>نام کاربری دانشگاه</Label>
                 <div className='relative'>
                   <User className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground' />
                   <Input
@@ -518,8 +485,8 @@ export default function BehsatanAuth({
                     autoComplete='off'
                     spellCheck={false}
                     dir='ltr'
-                    placeholder='Enter your university username'
-                    className='h-10 pl-9'
+                    placeholder='نام کاربری دانشگاه'
+                    className='h-10 pl-9 text-right'
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     disabled={busy || stage === 'success'}
@@ -529,27 +496,13 @@ export default function BehsatanAuth({
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='behsatan-password'>University password</Label>
+                <Label htmlFor='behsatan-password'>رمز عبور دانشگاه</Label>
                 <div className='relative'>
-                  <Lock className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground' />
-                  <Input
-                    id='behsatan-password'
-                    name='password'
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete='off'
-                    dir='ltr'
-                    placeholder='Enter your university password'
-                    className='h-10 px-9'
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={busy || stage === 'success'}
-                    required
-                  />
                   <button
                     type='button'
                     onClick={() => setShowPassword((value) => !value)}
-                    className='absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground'
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className='absolute left-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground'
+                    aria-label={showPassword ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'}
                     disabled={busy || stage === 'success'}
                   >
                     {showPassword ? (
@@ -558,21 +511,34 @@ export default function BehsatanAuth({
                       <Eye className='size-4' />
                     )}
                   </button>
+                  <Input
+                    id='behsatan-password'
+                    name='password'
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete='off'
+                    dir='ltr'
+                    placeholder='رمز عبور دانشگاه'
+                    className='h-10 px-9 text-right'
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    disabled={busy || stage === 'success'}
+                    required
+                  />
                 </div>
               </div>
             </div>
 
             <div className='space-y-2'>
-              <Label>Gender</Label>
+              <Label>جنسیت</Label>
               <div
                 role='radiogroup'
-                aria-label='Gender'
+                aria-label='جنسیت'
                 className='grid grid-cols-2 gap-2'
               >
                 {(
                   [
-                    { value: 'male', label: 'Male' },
-                    { value: 'female', label: 'Female' },
+                    { value: 'male', label: 'آقا' },
+                    { value: 'female', label: 'خانم' },
                   ] as const
                 ).map((option) => {
                   const selected = gender === option.value;
@@ -601,32 +567,28 @@ export default function BehsatanAuth({
                   );
                 })}
               </div>
-              <p className='text-[11px] leading-5 text-muted-foreground'>
-                Used only to filter male-only or female-only classes. It is not
-                stored with your credentials.
-              </p>
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='behsatan-captcha-answer'>CAPTCHA</Label>
-              <div className='grid gap-3 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] sm:items-start'>
+              <Label htmlFor='behsatan-captcha-answer'>کد امنیتی</Label>
+              <div className='grid gap-3 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:items-start'>
                 <div className='flex items-center gap-2'>
                   <div className='flex h-[74px] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-border bg-white'>
                     {captchaLoading ? (
                       <span className='flex items-center gap-2 text-xs text-muted-foreground'>
                         <Loader2 className='size-4 animate-spin' />
-                        Loading CAPTCHA...
+                        در حال بارگذاری...
                       </span>
                     ) : captchaFailed || !captcha ? (
                       <span className='flex flex-col items-center gap-1 px-2 text-center text-[11px] text-destructive'>
                         <ImageOff className='size-4' />
-                        CAPTCHA image loading failure
+                        بارگذاری تصویر ناموفق بود
                       </span>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={captcha}
-                        alt='Behsatan CAPTCHA image'
+                        alt='تصویر کد امنیتی بهستان'
                         className='h-full w-full object-contain'
                         onError={() => {
                           setCaptchaFailed(true);
@@ -645,8 +607,8 @@ export default function BehsatanAuth({
                     className='size-[74px] shrink-0 rounded-2xl'
                     onClick={() => void refreshCaptcha()}
                     disabled={captchaLoading || busy || stage === 'success'}
-                    aria-label='Refresh CAPTCHA'
-                    title='Refresh CAPTCHA'
+                    aria-label='تازه‌سازی کد امنیتی'
+                    title='تازه‌سازی کد امنیتی'
                   >
                     <RefreshCw
                       className={cn('size-5', captchaLoading && 'animate-spin')}
@@ -654,29 +616,52 @@ export default function BehsatanAuth({
                   </Button>
                 </div>
 
-                <div className='space-y-2'>
-                  <Input
-                    id='behsatan-captcha-answer'
-                    name='captcha'
-                    type='text'
-                    autoComplete='off'
-                    spellCheck={false}
-                    dir='ltr'
-                    placeholder='Enter the CAPTCHA answer'
-                    className='h-10'
-                    value={captchaAnswer}
-                    onChange={(event) => setCaptchaAnswer(event.target.value)}
-                    disabled={busy || stage === 'success'}
-                    aria-invalid={error?.code === 'INVALID_CAPTCHA' || error?.code === 'CAPTCHA_EXPIRED'}
-                    required
-                  />
-                  <p className='text-[11px] leading-5 text-muted-foreground'>
-                    Enter the characters shown in the CAPTCHA image. Use the
-                    refresh button if the image is unreadable or expired.
-                  </p>
-                </div>
+                <Input
+                  id='behsatan-captcha-answer'
+                  name='captcha'
+                  type='text'
+                  autoComplete='off'
+                  spellCheck={false}
+                  dir='ltr'
+                  placeholder='کد تصویر را وارد کنید'
+                  className='h-10 text-right'
+                  value={captchaAnswer}
+                  onChange={(event) => setCaptchaAnswer(event.target.value)}
+                  disabled={busy || stage === 'success'}
+                  aria-invalid={error?.code === 'INVALID_CAPTCHA' || error?.code === 'CAPTCHA_EXPIRED'}
+                  required
+                />
               </div>
             </div>
+
+            <label className='flex cursor-pointer items-start gap-2.5 rounded-2xl border border-border bg-muted/20 p-3.5'>
+              <input
+                type='checkbox'
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                disabled={busy || stage === 'success'}
+                className='mt-0.5 size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed'
+              />
+              <span className='space-y-1 text-right'>
+                <span className='block text-sm font-bold'>مرا به خاطر بسپار</span>
+                <span className='block text-xs leading-5 text-muted-foreground'>
+                  ورود شما در این مرورگر ذخیره می‌شود تا وقتی نشست بهستان معتبر
+                  است، دفعات بعد بدون وارد کردن نام کاربری، رمز عبور و کد امنیتی
+                  بتوانید دروس را همگام‌سازی کنید. نام کاربری و رمز عبور ذخیره
+                  نمی‌شود.
+                </span>
+              </span>
+            </label>
+
+            {notice && !error && (
+              <div
+                role='status'
+                className='flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] p-3 text-sm text-amber-700 dark:text-amber-400'
+              >
+                <AlertCircle className='mt-0.5 size-4 shrink-0' />
+                <p>{notice}</p>
+              </div>
+            )}
 
             {error && (
               <div
@@ -686,31 +671,25 @@ export default function BehsatanAuth({
                 <AlertCircle className='mt-0.5 size-4 shrink-0' />
                 <div className='space-y-1'>
                   <p className='font-bold'>{error.message}</p>
-                  {error.code === 'CONNECTION_ERROR' && (
-                    <p className='text-xs opacity-80'>
-                      Check your connection or Behsatan availability, then try
-                      again.
-                    </p>
-                  )}
                   {(error.code === 'ATTEMPT_EXPIRED' ||
                     error.code === 'SESSION_EXPIRED' ||
                     (!attemptId && error.code !== 'RATE_LIMITED') ||
                     captchaFailed) && (
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      className='mt-1'
-                      onClick={
-                        captchaFailed && attemptId
-                          ? () => void refreshCaptcha()
-                          : handleRetryAttempt
-                      }
-                    >
-                      <RefreshCw className='size-3.5' />
-                      Try again
-                    </Button>
-                  )}
+                      <Button
+                        type='button'
+                        size='sm'
+                        variant='outline'
+                        className='mt-1'
+                        onClick={
+                          captchaFailed && attemptId
+                            ? () => void refreshCaptcha()
+                            : handleRetryAttempt
+                        }
+                      >
+                        <RefreshCw className='size-3.5' />
+                        تلاش مجدد
+                      </Button>
+                    )}
                 </div>
               </div>
             )}
@@ -730,64 +709,42 @@ export default function BehsatanAuth({
                 ) : (
                   <Loader2 className='mt-0.5 size-4 shrink-0 animate-spin' />
                 )}
-                <div className='space-y-1.5'>
-                  <p className='font-bold'>{statusMessage}</p>
-                  <div className='flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground'>
-                    {steps.map((step) => (
-                      <span
-                        key={step.label}
-                        className={cn(
-                          'inline-flex items-center gap-1',
-                          step.active && 'text-primary',
-                          step.done && 'text-foreground',
-                        )}
-                      >
-                        {step.done ? (
-                          <CheckCircle2 className='size-3.5 text-primary' />
-                        ) : step.active ? (
-                          <Loader2 className='size-3.5 animate-spin' />
-                        ) : (
-                          <span className='size-3.5 rounded-full border border-border' />
-                        )}
-                        {step.label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <p className='font-bold'>{statusMessage}</p>
               </div>
             )}
 
-            <div className='flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center'>
               <div>
                 {onCancel && (
                   <Button
                     type='button'
                     variant='ghost'
                     onClick={onCancel}
+                    className='h-11 w-full px-6 sm:w-auto'
                     disabled={busy || stage === 'success'}
                   >
-                    Cancel
+                    انصراف
                   </Button>
                 )}
               </div>
               <Button
                 type='submit'
-                className='h-11 w-full px-6 sm:w-auto'
+                className='h-11 w-full px-6 sm:w-auto flex justify-center items-center'
                 disabled={!canSubmit}
               >
                 {busy ? (
                   <>
                     <Loader2 className='size-4 animate-spin' />
                     {stage === 'authenticating'
-                      ? 'Authenticating with Behsatan...'
+                      ? 'در حال ورود...'
                       : stage === 'authenticated'
-                        ? 'Successfully authenticated.'
-                        : 'Retrieving your courses...'}
+                        ? 'ورود موفق بود.'
+                        : 'در حال دریافت دروس...'}
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className='size-4' />
-                    Sign in and retrieve courses
+                    ورود و دریافت دروس
+                    <LogIn className='size-4' />
                   </>
                 )}
               </Button>

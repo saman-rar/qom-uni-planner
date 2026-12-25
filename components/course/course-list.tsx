@@ -89,7 +89,7 @@ const CourseList = ({
 
   return (
     <>
-      <div className='flex-1 space-y-3 overflow-y-auto p-3'>
+      <div className='flex-1 space-y-3 overflow-y-auto p-2 sm:p-3'>
         {groups.map((group) => (
           <CourseFamilyCard
             key={group.key}

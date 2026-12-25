@@ -63,6 +63,17 @@ export class CookieJar {
     return this.cookies.size > 0;
   }
 
+  serialize(): Record<string, string> {
+    return Object.fromEntries(this.cookies.entries());
+  }
+
+  restore(cookies: Record<string, string>): void {
+    this.cookies.clear();
+    for (const [name, value] of Object.entries(cookies)) {
+      if (name) this.cookies.set(name, value);
+    }
+  }
+
   clear() {
     this.cookies.clear();
   }

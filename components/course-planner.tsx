@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import type { Course } from '@/lib/course';
 import Header from './layout/header';
 import View from './view/view';
@@ -11,7 +11,7 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import SelectionGuide from './guide/guide';
 import CourseSelectSheet from './course/course-select-sheet';
-import BehsatanAuth from './behsatan/behsatan-auth';
+import BehsatanAuthModal from './behsatan/behsatan-auth-modal';
 
 const days = [
   'شنبه',
@@ -34,8 +34,20 @@ export function CoursePlanner() {
     'loading',
   );
   const [synced, setSynced] = useState(false);
+  const [remembered, setRemembered] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [syncOpen, setSyncOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  const openLogin = useCallback(() => {
+    setAuthNotice(null);
+    setAuthOpen(true);
+  }, []);
+  const closeAuth = useCallback(() => {
+    setAuthOpen(false);
+    setAuthNotice(null);
+  }, []);
 
   const loadCourses = useCallback(async (signal?: AbortSignal) => {
     setLoadState('loading');
@@ -52,6 +64,7 @@ export function CoursePlanner() {
       const loadedCourses = data.courses as Course[];
       setCourses(loadedCourses);
       setSynced(data.synced === true);
+      setRemembered(data.remembered === true);
       setLastSyncedAt(
         typeof data.lastSyncedAt === 'string' ? data.lastSyncedAt : null,
       );
@@ -82,14 +95,19 @@ export function CoursePlanner() {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [courseDetail]);
 
-  const handleImported = (result: {
+  const applyImported = (result: {
     courses: Course[];
     lastSyncedAt: string | null;
+    remembered?: boolean;
   }) => {
     setCourses(result.courses);
     setSynced(true);
     setLastSyncedAt(result.lastSyncedAt);
-    setSyncOpen(false);
+    if (typeof result.remembered === 'boolean') {
+      setRemembered(result.remembered);
+    }
+    setAuthOpen(false);
+    setAuthNotice(null);
     setCoureDetail(null);
     setSelectedIds((prev) =>
       prev.filter((id) =>
@@ -98,11 +116,61 @@ export function CoursePlanner() {
     );
   };
 
+  const handleSyncClick = async () => {
+    if (syncing) return;
+    if (!remembered) {
+      openLogin();
+      return;
+    }
+
+    setSyncing(true);
+    try {
+      const response = await fetch('/api/behsatan/session/sync', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data?.ok === true && Array.isArray(data.courses)) {
+        applyImported({
+          courses: data.courses as Course[],
+          lastSyncedAt:
+            typeof data.lastSyncedAt === 'string' ? data.lastSyncedAt : null,
+          remembered: true,
+        });
+        return;
+      }
+
+      if (data?.error?.code === 'SESSION_EXPIRED' || response.status === 401) {
+        setRemembered(false);
+        setAuthNotice(
+          'نشست ذخیره‌شده بهستان منقضی شده است. لطفاً دوباره وارد شوید.',
+        );
+      } else {
+        setAuthNotice('همگام‌سازی خودکار انجام نشد. لطفاً دوباره وارد شوید.');
+      }
+      setAuthOpen(true);
+    } catch {
+      setAuthNotice(
+        'ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید یا وارد شوید.',
+      );
+      setAuthOpen(true);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <main>
       <div className='min-h-screen bg-background text-foreground transition-colors'>
         <div className='mx-auto flex min-h-screen max-w-[1700px] flex-col p-3 lg:p-5'>
-          <Header />
+          <Header
+            onSync={() => {
+              void handleSyncClick();
+            }}
+            syncing={syncing}
+          />
 
           {loadState === 'loading' && (
             <Card className='mx-auto mt-4 flex w-full max-w-3xl items-center justify-center gap-2 rounded-3xl p-10 text-sm text-muted-foreground'>
@@ -127,16 +195,7 @@ export function CoursePlanner() {
             </Card>
           )}
 
-          {loadState === 'ready' && (!synced || syncOpen) && (
-            <div className='flex flex-1 items-start justify-center pt-2 sm:pt-5'>
-              <BehsatanAuth
-                onImported={handleImported}
-                onCancel={synced ? () => setSyncOpen(false) : undefined}
-              />
-            </div>
-          )}
-
-          {loadState === 'ready' && synced && !syncOpen && (
+          {loadState === 'ready' && (
             <section className='grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1fr)_470px]'>
               <View
                 courses={courses}
@@ -147,47 +206,58 @@ export function CoursePlanner() {
               />
 
               <div className='order-1 xl:order-2'>
-                <div className='sticky top-2 right-0 mb-5 flex flex-wrap gap-2 rounded-3xl bg-foreground/5 p-3 text-sm backdrop-blur-xl dark:bg-foreground/5 mx-5 xl:mx-0 xl:relative lg:text-md'>
+                <div className='sticky top-2 right-0 mb-3 flex flex-wrap gap-2 rounded-3xl bg-foreground/5 p-2 text-xs backdrop-blur-xl dark:bg-foreground/5 sm:mb-5 sm:p-3 sm:text-sm xl:relative xl:text-base'>
                   <Button
                     onClick={() => setSelectionGuide('special')}
-                    className='min-w-[110px] flex-1 py-5'
+                    className='min-w-[96px] flex-1 py-4 sm:min-w-[110px] sm:py-5'
                     variant={'secondary'}
                   >
                     چارت هشت ترم
                   </Button>
                   <Button
                     onClick={() => setSelectionGuide('general')}
-                    className='min-w-[110px] flex-1 py-5'
+                    className='min-w-[96px] flex-1 py-4 sm:min-w-[110px] sm:py-5'
                     variant={'secondary'}
                   >
                     راهنمای دروس عمومی
                   </Button>
-                  <Button
-                    onClick={() => setSyncOpen(true)}
-                    className='min-w-[110px] flex-1 py-5'
-                    variant={'outline'}
-                  >
-                    <ShieldCheck className='size-4' />
-                    همگام‌سازی با بهستان
-                  </Button>
                   <CourseSelectSheet
-                    className='flex min-w-[90px] flex-1 py-5 xl:hidden'
+                    className='flex min-w-[80px] flex-1 py-4 sm:min-w-[90px] sm:py-5 xl:hidden'
                     courses={courses}
                     days={days}
                     selectedIds={selectedIds}
                     setSelectedIds={setSelectedIds}
+                    synced={synced}
+                    syncing={syncing}
+                    onLoginClick={() => {
+                      void handleSyncClick();
+                    }}
+                    onSync={() => {
+                      void handleSyncClick();
+                    }}
+                    lastSyncedAt={lastSyncedAt}
                   >
                     دروس
                   </CourseSelectSheet>
                 </div>
-                <CourseSelect
-                  className='max-h-[calc(100vh-118px)]'
-                  courses={courses}
-                  days={days}
-                  selectedIds={selectedIds}
-                  setSelectedIds={setSelectedIds}
-                  lastSyncedAt={lastSyncedAt}
-                />
+                <div className='hidden xl:block'>
+                  <CourseSelect
+                    className='max-h-[calc(100vh-118px)]'
+                    courses={courses}
+                    days={days}
+                    selectedIds={selectedIds}
+                    setSelectedIds={setSelectedIds}
+                    synced={synced}
+                    syncing={syncing}
+                    onLoginClick={() => {
+                      void handleSyncClick();
+                    }}
+                    onSync={() => {
+                      void handleSyncClick();
+                    }}
+                    lastSyncedAt={lastSyncedAt}
+                  />
+                </div>
               </div>
             </section>
           )}
@@ -200,6 +270,12 @@ export function CoursePlanner() {
         setSelectedIds={setSelectedIds}
       />
       <SelectionGuide guide={selectionGuide} setGuide={setSelectionGuide} />
+      <BehsatanAuthModal
+        open={authOpen}
+        onClose={closeAuth}
+        onImported={applyImported}
+        notice={authNotice}
+      />
     </main>
   );
 }

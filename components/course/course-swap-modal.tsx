@@ -80,7 +80,7 @@ export default function CourseSwapModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      className='fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-4'
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
@@ -89,14 +89,14 @@ export default function CourseSwapModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="course-swap-title"
-        className="w-full max-w-xl overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-border bg-card text-card-foreground shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border bg-muted/20 p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex items-start justify-between gap-3 border-b border-border bg-muted/20 p-4 sm:gap-4 sm:p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:size-11">
               <ArrowLeftRight className="size-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium text-primary">
                 تداخل کد درس
               </p>
@@ -118,7 +118,7 @@ export default function CourseSwapModal({
           </Button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-4 sm:p-5">
           <p className="text-sm leading-7 text-muted-foreground">
             این درس با درس انتخاب‌شده‌ی شما کد یکسانی دارد. آیا مطمئن هستید که
             این استاد و ساعت را با این استاد و ساعت عوض کنید؟

@@ -67,17 +67,20 @@ export function validateCredentials(body: Record<string, unknown>): {
   password: string;
   captcha: string;
   gender: UserGender;
+  remember: boolean;
 } {
   const usernameRaw = body.username;
   const passwordRaw = body.password;
   const captchaRaw = body.captcha;
   const genderRaw = body.gender;
+  const rememberRaw = body.remember;
 
   if (
     typeof usernameRaw !== 'string' ||
     typeof passwordRaw !== 'string' ||
     typeof captchaRaw !== 'string' ||
-    (genderRaw !== 'male' && genderRaw !== 'female')
+    (genderRaw !== 'male' && genderRaw !== 'female') ||
+    (rememberRaw !== undefined && typeof rememberRaw !== 'boolean')
   ) {
     throw new BehsatanError('VALIDATION');
   }
@@ -105,7 +108,7 @@ export function validateCredentials(body: Record<string, unknown>): {
     throw new BehsatanError('VALIDATION');
   }
 
-  return { username, password, captcha, gender: genderRaw };
+  return { username, password, captcha, gender: genderRaw, remember: rememberRaw === true };
 }
 
 export function enforceRateLimit(

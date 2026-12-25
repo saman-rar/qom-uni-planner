@@ -1,14 +1,7 @@
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Sheet,
-  SheetClose,
   SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
 import CourseSelect from './course-select';
@@ -20,7 +13,12 @@ interface CourseSelectSheetProps {
   courses: Course[];
   selectedIds: string[];
   days: string[];
+  synced: boolean;
+  syncing?: boolean;
+  onLoginClick: () => void;
+  onSync?: () => void;
   setSelectedIds: Dispatch<SetStateAction<string[]>>;
+  lastSyncedAt?: string | null;
   className?: string;
   children: ReactNode;
 }
@@ -30,6 +28,11 @@ export default function CourseSelectSheet({
   days,
   selectedIds,
   setSelectedIds,
+  synced,
+  syncing = false,
+  onLoginClick,
+  onSync,
+  lastSyncedAt,
   className,
   children,
 }: CourseSelectSheetProps) {
@@ -41,13 +44,19 @@ export default function CourseSelectSheet({
       <SheetContent
         dir='rtl'
         side='left'
-        className='w-[92vw] rounded-xl data-[side=left]:w-[92vw] sm:max-w-md data-[side=left]:sm:max-w-md'
+        className='w-[92vw] gap-0 overflow-hidden p-0 data-[side=left]:w-[92vw] sm:max-w-md data-[side=left]:sm:max-w-md'
       >
         <CourseSelect
+          className='h-full min-h-0 flex-1 rounded-none border-0'
           courses={courses}
           days={days}
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}
+          synced={synced}
+          syncing={syncing}
+          onLoginClick={onLoginClick}
+          onSync={onSync}
+          lastSyncedAt={lastSyncedAt}
         />
       </SheetContent>
     </Sheet>

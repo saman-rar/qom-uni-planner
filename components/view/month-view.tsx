@@ -74,11 +74,11 @@ const MonthView = ({
   );
 
   return (
-    <div className='p-3 md:p-5 min-w-160'>
-      <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
+    <div className='p-2 sm:p-3 md:p-5'>
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3'>
         <div>
-          <h2 className='text-base font-extrabold'>تقویم امتحانات · دی ۱۴۰۵</h2>
-          <p className='mt-1 text-xs text-muted-foreground'>
+          <h2 className='text-sm font-extrabold sm:text-base'>تقویم امتحانات · دی ۱۴۰۵</h2>
+          <p className='mt-1 text-[11px] text-muted-foreground sm:text-xs'>
             برای مشاهده جزئیات هر امتحان، روی عنوان درس داخل تقویم کلیک کنید.
           </p>
         </div>
@@ -91,12 +91,12 @@ const MonthView = ({
       </div>
 
       <div className='overflow-x-auto rounded-2xl border border-border bg-card'>
-        <div className='w-full'>
+        <div className='w-full min-w-[640px]'>
           <div className='grid grid-cols-7 border-b border-border bg-muted/35'>
             {examWeekDays.map((day) => (
               <div
                 key={day}
-                className='border-l border-border px-2 py-3 text-center text-xs font-extrabold last:border-l-0'
+                className='border-l border-border px-1 py-2.5 text-center text-[11px] font-extrabold last:border-l-0 sm:px-2 sm:py-3 sm:text-xs'
               >
                 {day}
               </div>
@@ -111,7 +111,7 @@ const MonthView = ({
               return (
                 <div
                   key={index}
-                  className={`min-h-20 border-l border-b border-border p-2 last:border-l-0 ${
+                  className={`min-h-20 border-l border-b border-border p-1.5 last:border-l-0 sm:p-2 ${
                     day ? 'bg-card' : 'bg-muted/15'
                   } ${isFriday && day ? 'bg-destructive/[0.025]' : ''}`}
                 >

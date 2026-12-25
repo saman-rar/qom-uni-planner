@@ -269,3 +269,44 @@ test('course synchronization inserts, updates, removes, and isolates users', asy
   assert.ok(!storedText.includes('username'));
   assert.ok(!storedText.includes('password'));
 });
+
+test('remembered session store saves, isolates, and clears Behsatan sessions', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'qom-session-store-'));
+  process.env.QOM_DATA_DIR = dir;
+  const {
+    getRememberedSession,
+    hasRememberedSession,
+    saveRememberedSession,
+    clearRememberedSession,
+  } = await import('../lib/server/remembered-session-store.ts');
+
+  const auth = {
+    token: {
+      raw: '{"Ticket":"ticket-abc"}',
+      ticket: 'ticket-abc',
+      idleTimeMinutes: null,
+      payload: { Ticket: 'ticket-abc' },
+    },
+    sid: 'session-id-1',
+    ut: '1',
+    rp: { sid: 'session-id-1', f: '212', ft: '1' },
+  };
+
+  await saveRememberedSession('client-one', {
+    cookies: { 'ASP.NET_SessionId': 'cookie-value' },
+    auth,
+    gender: 'female',
+  });
+
+  const loaded = await getRememberedSession('client-one');
+  assert.equal(loaded?.gender, 'female');
+  assert.deepEqual(loaded?.cookies, { 'ASP.NET_SessionId': 'cookie-value' });
+  assert.equal(loaded?.auth.token.raw, '{"Ticket":"ticket-abc"}');
+  assert.equal(loaded?.auth.sid, 'session-id-1');
+
+  assert.equal(await hasRememberedSession('client-one'), true);
+  assert.equal(await hasRememberedSession('client-two'), false);
+
+  await clearRememberedSession('client-one');
+  assert.equal(await hasRememberedSession('client-one'), false);
+});

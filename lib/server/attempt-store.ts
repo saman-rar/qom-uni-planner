@@ -19,6 +19,7 @@ export type AuthAttempt = {
   auth?: AuthenticationState;
   authExpiresAt?: number;
   gender?: UserGender;
+  remember?: boolean;
 };
 
 const CAPTCHA_TTL_MS = 10 * 60 * 1000;

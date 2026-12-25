@@ -516,30 +516,31 @@ export default function SpecialGuide({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-sm'
+      className='fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-3 backdrop-blur-sm sm:p-4'
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) setIsOpen(null);
       }}
     >
       {/* مدال */}
-      <div className='relative w-full max-w-4xl bg-card rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]'>
+      <div className='relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-card shadow-xl'>
         {/* هدر مدال */}
-        <div className='flex items-center justify-between p-6 border-b'>
-          <h2 className='text-xl font-semibold text-chart-3'>
+        <div className='flex items-start justify-between gap-3 border-b p-4 sm:items-center sm:p-6'>
+          <h2 className='min-w-0 text-base font-semibold leading-7 text-chart-3 sm:text-xl'>
             برنامه ترمیک مهندسی کامپیوتر ورودی ۱۴۰۳ به بعد
           </h2>
           <button
             onClick={() => setIsOpen(null)}
-            className='p-1 rounded-full hover:bg-foreground/10 transition-colors'
+            aria-label='بستن'
+            className='shrink-0 rounded-full p-1.5 transition-colors hover:bg-foreground/10'
           >
-            <X className='w-5 h-5 text-muted-foreground' />
+            <X className='size-5 text-muted-foreground' />
           </button>
         </div>
 
         {/* بدنه مدال */}
-        <div className='p-6 overflow-y-auto'>
+        <div className='overflow-y-auto p-4 sm:p-6'>
           {/* Select شبیه‌سازی شده Shadcn */}
-          <div className='flex mb-6 relative'>
+          <div className='relative mb-4 flex sm:mb-6'>
             <div
               className='relative flex items-center justify-between w-full px-3 py-2 text-sm bg-popover border border-gray-300 rounded-md cursor-pointer hover:bg-popover/50 focus:outline-none focus:ring-2 focus:ring-blue-500'
               onClick={() => setIsSelectOpen(!isSelectOpen)}
@@ -571,8 +572,8 @@ export default function SpecialGuide({
           </div>
 
           {/* Table شبیه‌سازی شده Shadcn */}
-          <div className='border rounded-md overflow-x-auto overflow-hidden min-w-150'>
-            <table className='w-full text-sm text-right text-muted-foreground'>
+          <div className='w-full overflow-x-auto rounded-md border'>
+            <table className='w-full min-w-[640px] text-right text-sm text-muted-foreground'>
               <thead className='text-xs text-foreground bg-accent border-b'>
                 <tr>
                   <th className='px-4 py-3 font-medium'>ردیف</th>

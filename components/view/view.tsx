@@ -41,7 +41,7 @@ const View = ({
   const [view, setView] = useState<'week' | 'month'>('week');
 
   return (
-    <Card className='order-2 min-h-[650px] xl:order-1'>
+    <Card className='order-2 min-h-[420px] xl:order-1 xl:min-h-[650px]'>
       <HeaderView
         courses={courses}
         selectedIds={selectedIds}
@@ -49,8 +49,7 @@ const View = ({
         setView={setView}
         view={view}
       />
-
-      <div className='overflow-hidden overflow-x-scroll'>
+      <div className='overflow-x-auto overflow-y-hidden'>
         {view === 'week' ? (
           <WeekView
             colorMap={colorMap}

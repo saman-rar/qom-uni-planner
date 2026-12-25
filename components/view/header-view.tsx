@@ -27,8 +27,8 @@ const HeaderView = ({
   const totalUnits = selected.reduce((sum, course) => sum + course.units, 0);
 
   return (
-    <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3'>
-      <div className='flex items-center gap-2 rounded-xl border border-border bg-muted/35 p-1'>
+    <div className='flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 sm:gap-3 sm:px-4 sm:py-3'>
+      <div className='flex items-center gap-1 rounded-xl border border-border bg-muted/35 p-1 sm:gap-2'>
         <Button
           size='sm'
           variant={view === 'week' ? 'default' : 'ghost'}
@@ -44,7 +44,7 @@ const HeaderView = ({
           <CalendarClock className='size-4' /> برنامه امتحانی
         </Button>
       </div>
-      <div className='flex items-stretch gap-2'>
+      <div className='flex items-stretch gap-1.5 sm:gap-2'>
         <Badge className='bg-primary/10 h-auto text-muted-foreground'>
           {selected.length} درس · {totalUnits} واحد
         </Badge>

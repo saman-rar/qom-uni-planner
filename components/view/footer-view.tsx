@@ -27,7 +27,7 @@ const FooterView = ({
   };
 
   return (
-    <div className='flex flex-wrap items-center gap-2 border-t border-border bg-card px-4 py-3'>
+    <div className='flex flex-wrap items-center gap-2 border-t border-border bg-card px-3 py-3 sm:px-4'>
       <span className='text-xs font-medium text-muted-foreground'>
         دروس انتخاب‌شده:
       </span>
