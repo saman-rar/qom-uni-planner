@@ -1,3 +1,5 @@
+'use client';
+
 import { MoonIcon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from './ui/button';

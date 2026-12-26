@@ -3,6 +3,7 @@ import './globals.css';
 import { Inter } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/lib/providers';
+import SiteFooter from '@/components/layout/site-footer';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
@@ -24,6 +25,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider attribute={'class'} defaultTheme='system' enableSystem>
           {children}
+          <SiteFooter />
         </ThemeProvider>
       </body>
     </html>
